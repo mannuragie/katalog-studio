@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KatalogStudio — Aesthetic Handwriting, Filter & Auto Kolase</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Indie+Flower&family=Kalam:wght@400;700&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      margin: 0;
+      padding-bottom: 92px;
+    }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-base shadow-sm">
+        KS
+      </div>
+      <div>
+        <h1 class="text-sm font-bold text-slate-900 leading-tight">KatalogStudio</h1>
+        <p class="text-[11px] text-slate-500">Multi-Select, Filter Putih & Handwriting</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button onclick="openApiModal()" id="apiStatusBtn" class="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold transition flex items-center gap-1">
+        <span>🔑 API Key</span>
+      </button>
+      <button onclick="openPreviewModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+        Preview
+      </button>
+      <button onclick="downloadCollage()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition">
+        Simpan
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-xl mx-auto px-3.5 pt-3.5 space-y-4">
+
+    <!-- Live Canvas Card -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Kanvas Interaktif</span>
+        <span class="text-[11px] text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full font-medium">Cubit 2 jari zoom • Geser teks & titik (●)</span>
+      </div>
+
+      <div class="w-full flex justify-center bg-slate-100/90 rounded-xl p-2 overflow-hidden">
+        <canvas id="collageCanvas" class="max-w-full h-auto rounded-lg shadow-md bg-white cursor-grab active:cursor-grabbing"></canvas>
+      </div>
+
+      <!-- Quick Aspect Ratio & Fit Mode -->
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <button onclick="setAspect('3:4')" data-ratio="3:4" class="ratio-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm">3:4</button>
+          <button onclick="setAspect('4:5')" data-ratio="4:5" class="ratio-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600">4:5</button>
+          <button onclick="setAspect('1:1')" data-ratio="1:1" class="ratio-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600">1:1</button>
+          <button onclick="setAspect('9:16')" data-ratio="9:16" class="ratio-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600">9:16</button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button onclick="togglePinGuides()" id="pinGuideBtn" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold transition">
+            Titik Tarik: ON
+          </button>
+          <button onclick="toggleFitMode()" id="fitModeBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">
+            Cover
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Upload, Photo Management & Zoom Controls -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide">1. Pilih 1–4 Foto Sekaligus</h2>
+          <p class="text-[11px] text-slate-500">Tekan tahan foto di galeri untuk multi-select</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="pasteFromClipboard()" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+            📋 Paste
+          </button>
+          <label class="cursor-pointer px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1">
+            <span>+ Pilih Foto</span>
+            <input type="file" id="photoInput" accept="image/*" multiple class="hidden" onchange="handleMultiFiles(event)">
+          </label>
+        </div>
+      </div>
+
+      <div id="uploadMsg" class="hidden text-[11px] px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 font-medium"></div>
+
+      <div id="photoList" class="grid grid-cols-4 gap-2"></div>
+
+      <!-- Active Photo Zoom & Pan Controls -->
+      <div id="zoomControlBox" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-slate-700">Foto Terpilih: <span id="activePhotoLabel" class="text-indigo-600">#1 ★ Utama</span></span>
+          <button onclick="resetActivePhotoTransform()" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800">↺ Reset Zoom</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="stepZoom(-0.15)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 shadow-sm">−</button>
+          <input type="range" id="zoomRange" min="0.6" max="3.0" step="0.05" value="1.0" oninput="setActiveZoom(this.value)" class="flex-1 accent-slate-900">
+          <button onclick="stepZoom(0.15)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 shadow-sm">+</button>
+          <span id="zoomValText" class="w-11 text-right text-xs font-bold text-slate-700">100%</span>
+        </div>
+      </div>
+
+      <div class="pt-1 border-t border-slate-100 flex items-center justify-between">
+        <span class="text-xs font-medium text-slate-600">Variasi Grid:</span>
+        <div class="flex gap-1.5">
+          <button onclick="setLayoutVariant(0)" id="varBtn0" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white">Model A</button>
+          <button onclick="setLayoutVariant(1)" id="varBtn1" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">Model B</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter & Dinding Putih Cerah -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide">2. Filter & Dinding Putih Cerah</h2>
+          <p class="text-[11px] text-slate-500">Menerangkan foto & mengangkat warna dinding abu jadi putih</p>
+        </div>
+        <button onclick="applyFilterToAll()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold transition shrink-0">
+          Terapkan ke Semua
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        <button onclick="applyFilterPreset('normal')" data-preset="normal" class="preset-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-900 text-white">Normal</button>
+        <button onclick="applyFilterPreset('white-wall')" data-preset="white-wall" class="preset-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 text-slate-700">☀ Dinding Putih Cerah</button>
+        <button onclick="applyFilterPreset('clean')" data-preset="clean" class="preset-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 text-slate-700">Katalog Clean</button>
+        <button onclick="applyFilterPreset('warm')" data-preset="warm" class="preset-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 text-slate-700">Soft Warm</button>
+        <button onclick="applyFilterPreset('vivid')" data-preset="vivid" class="preset-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 text-slate-700">Vivid Motif</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-x-3 gap-y-2 pt-1">
+        <div>
+          <div class="flex justify-between text-[11px] font-semibold text-slate-600 mb-0.5">
+            <span>Kecerahan</span><span id="fltBrightVal">100%</span>
+          </div>
+          <input type="range" id="fltBright" min="70" max="160" value="100" oninput="updateActiveFilter()" class="w-full accent-slate-900">
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] font-semibold text-slate-600 mb-0.5">
+            <span>Kontras</span><span id="fltContrastVal">100%</span>
+          </div>
+          <input type="range" id="fltContrast" min="70" max="150" value="100" oninput="updateActiveFilter()" class="w-full accent-slate-900">
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] font-semibold text-slate-600 mb-0.5">
+            <span>Saturasi</span><span id="fltSatVal">100%</span>
+          </div>
+          <input type="range" id="fltSat" min="60" max="160" value="100" oninput="updateActiveFilter()" class="w-full accent-slate-900">
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] font-semibold text-slate-600 mb-0.5">
+            <span>Putihkan BG</span><span id="fltWhitenVal">0%</span>
+          </div>
+          <input type="range" id="fltWhiten" min="0" max="100" value="0" oninput="updateActiveFilter()" class="w-full accent-indigo-600">
+        </div>
+      </div>
+    </section>
+
+    <!-- Gen Z Handwriting & Pointer Style -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide">3. Gaya Tulisan & Panah Aesthetic</h2>
+        <button onclick="resetCalloutPositions()" class="text-[11px] font-semibold text-slate-600 hover:underline">↺ Reset Posisi</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Font Handwriting</label>
+          <select id="fontSelect" onchange="updateSettings()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none">
+            <option value="'Caveat', cursive">Caveat (Handwriting Santai)</option>
+            <option value="'Patrick Hand', cursive">Patrick Hand (Rapi Marker)</option>
+            <option value="'Kalam', cursive">Kalam (Tebal Natural)</option>
+            <option value="'Indie Flower', cursive">Indie Flower (Cute Gen Z)</option>
+            <option value="'Plus Jakarta Sans', sans-serif">Plus Jakarta (Clean Editorial)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Gaya Garis & Panah</label>
+          <select id="pointerStyleSelect" onchange="updateSettings()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none">
+            <option value="curved-arrow">Panah Lengkung Tipis</option>
+            <option value="straight-dot">Garis Lurus + Titik (●)</option>
+            <option value="elbow-line">Garis Siku Editorial</option>
+            <option value="text-only">Teks Saja (Tanpa Garis)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Warna Tinta & Shadow</label>
+          <select id="inkStyleSelect" onchange="updateSettings()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none">
+            <option value="white-shadow">Putih + Drop Shadow</option>
+            <option value="white-outline">Putih + Outline Gelap Tipis</option>
+            <option value="cream-glow">Warm Cream + Shadow</option>
+            <option value="dark-ink">Hitam Tinta (Untuk BG Terang)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Ukuran Teks (<span id="fontSizeVal">42</span>px)</label>
+          <input type="range" id="fontSizeRange" min="28" max="64" value="42" oninput="updateSettings()" class="w-full accent-slate-900 mt-2">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1 border-t border-slate-100">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Jarak Grid</label>
+          <input type="range" id="gapRange" min="0" max="24" value="10" oninput="updateSettings()" class="w-full accent-slate-900">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Lengkung Sudut Foto</label>
+          <input type="range" id="radiusRange" min="0" max="32" value="14" oninput="updateSettings()" class="w-full accent-slate-900">
+        </div>
+      </div>
+    </section>
+
+    <!-- Callout Notes & AI Auto-Fill -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide">4. Teks Callout & Panah (Tanpa Harga)</h2>
+          <p class="text-[11px] text-slate-500">Tiap item bisa digeser bebas & diatur arah panahnya</p>
+        </div>
+        <button onclick="generateWithGemini()" id="aiBtn" class="px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 shrink-0">
+          <span>✨ Auto-Isi AI</span>
+        </button>
+      </div>
+
+      <div id="aiStatusMsg" class="hidden text-[11px] px-3 py-2 rounded-xl bg-indigo-50 text-indigo-800 font-medium"></div>
+
+      <div id="calloutsEditor" class="space-y-2.5"></div>
+
+      <div class="flex items-center justify-between pt-1">
+        <button onclick="addCalloutItem()" id="addCalloutBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+          + Tambah Baris Panah
+        </button>
+        <button onclick="clearCalloutTexts()" class="text-[11px] font-semibold text-rose-600 hover:underline">
+          Kosongkan Teks
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Fixed Bottom Bar -->
+  <div class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-4 py-2.5">
+    <div class="max-w-xl mx-auto flex items-center gap-2">
+      <button onclick="downloadCollage()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+        Download JPG HD
+      </button>
+      <button onclick="shareCollage()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+        Share WA
+      </button>
+    </div>
+  </div>
+
+  <!-- Gemini API Key Modal -->
+  <div id="apiModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Pengaturan Gemini API Key</h3>
+        <button onclick="closeApiModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Masukkan API Key dari <b>aistudio.google.com</b> agar tombol <b>✨ Auto-Isi AI</b> bisa membaca foto produk otomatis di Chrome HP. Key tersimpan lokal hanya di browser HP kamu.
+      </p>
+      <input type="password" id="apiKeyInput" placeholder="Tempel API Key (AIzaSy...)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-mono focus:outline-none focus:border-slate-900">
+      <div class="flex gap-2 pt-1">
+        <button onclick="saveApiKey()" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Simpan API Key</button>
+        <button onclick="removeApiKey()" class="px-3 py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HD Preview Modal -->
+  <div id="previewModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-xs font-bold text-slate-900">Preview Kolase HD (Bersih Tanpa Titik Tarik)</h3>
+          <p class="text-[11px] text-slate-500">Tekan & tahan gambar untuk Simpan ke Galeri</p>
+        </div>
+        <button onclick="closePreviewModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold text-sm">✕</button>
+      </div>
+      <div class="p-3 bg-slate-100 flex justify-center max-h-[70vh] overflow-auto">
+        <img id="previewImageEl" src="" alt="Hasil Kolase" class="max-w-full h-auto rounded-lg shadow">
+      </div>
+      <div class="p-3 bg-white flex gap-2">
+        <button onclick="downloadCollage()" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Download JPG</button>
+        <button onclick="closePreviewModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('collageCanvas');
+    const ctx = canvas.getContext('2d');
+    const STORAGE_KEY = 'katalog_studio_gemini_api_key';
+
+    const FILTER_PRESETS = {
+      'normal': { brightness: 100, contrast: 100, saturation: 100, whiten: 0 },
+      'white-wall': { brightness: 118, contrast: 112, saturation: 112, whiten: 65 },
+      'clean': { brightness: 110, contrast: 106, saturation: 105, whiten: 30 },
+      'warm': { brightness: 108, contrast: 104, saturation: 115, whiten: 15 },
+      'vivid': { brightness: 112, contrast: 116, saturation: 132, whiten: 20 }
+    };
+
+    const state = {
+      photos: [],
+      selectedPhotoIdx: 0,
+      aspect: '3:4',
+      fitMode: 'cover',
+      layoutVariant: 0,
+      fontFamily: "'Caveat', cursive",
+      pointerStyle: 'curved-arrow',
+      inkStyle: 'white-shadow',
+      fontSize: 42,
+      gap: 10,
+      radius: 14,
+      showPinGuides: true,
+      slotRects: [],
+      callouts: [
+        {
+          id: 1,
+          label: 'Judul / Item',
+          text: 'Denim Tunic Dark Blue',
+          showArrow: false,
+          tx: 0.30, ty: 0.08,
+          px: 0.30, py: 0.22,
+          isTitle: true,
+          hitBox: null
+        },
+        {
+          id: 2,
+          label: 'Bahan & Tekstur',
+          text: 'bahan denim adem,\ngak terlalu tebal ✨',
+          showArrow: true,
+          tx: 0.25, ty: 0.56,
+          px: 0.42, py: 0.44,
+          isTitle: false,
+          hitBox: null
+        },
+        {
+          id: 3,
+          label: 'Ukuran',
+          text: 'LD 84 cm • P 81 cm',
+          showArrow: true,
+          tx: 0.29, ty: 0.88,
+          px: 0.33, py: 0.76,
+          isTitle: false,
+          hitBox: null
+        },
+        {
+          id: 4,
+          label: 'Detail / Minus',
+          text: 'minus tanpa belt,\nnoda samar di bawah',
+          showArrow: true,
+          tx: 0.78, ty: 0.62,
+          px: 0.72, py: 0.80,
+          isTitle: false,
+          hitBox: null
+        }
+      ]
+    };
+
+    function defaultFilter() {
+      return { brightness: 100, contrast: 100, saturation: 100, whiten: 0 };
+    }
+
+    function updateApiStatusUI() {
+      const key = localStorage.getItem(STORAGE_KEY);
+      const btn = document.getElementById('apiStatusBtn');
+      if (key && key.trim().length > 10) {
+        btn.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold transition flex items-center gap-1';
+        btn.innerHTML = '<span>✓ AI Siap</span>';
+      } else {
+        btn.className = 'px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold transition flex items-center gap-1';
+        btn.innerHTML = '<span>🔑 API Key</span>';
+      }
+    }
+
+    function openApiModal() {
+      document.getElementById('apiKeyInput').value = localStorage.getItem(STORAGE_KEY) || '';
+      document.getElementById('apiModal').classList.remove('hidden');
+    }
+    function closeApiModal() { document.getElementById('apiModal').classList.add('hidden'); }
+    function saveApiKey() {
+      const val = document.getElementById('apiKeyInput').value.trim();
+      if (val) localStorage.setItem(STORAGE_KEY, val);
+      updateApiStatusUI();
+      closeApiModal();
+    }
+    function removeApiKey() {
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById('apiKeyInput').value = '';
+      updateApiStatusUI();
+      closeApiModal();
+    }
+
+    function showUploadMsg(msg) {
+      const el = document.getElementById('uploadMsg');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    function readFileAsImage(file) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith('image/')) return reject(new Error('Bukan gambar'));
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => resolve({ img, zoom: 1.0, panX: 0, panY: 0, isDemo: false, filter: defaultFilter() });
+          img.onerror = () => reject(new Error('Gagal memuat gambar'));
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => reject(new Error('Gagal membaca file'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleMultiFiles(e) {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+      const validFiles = files.filter(f => f.type.startsWith('image/')).slice(0, 4);
+      if (!validFiles.length) return showUploadMsg('Pilih file gambar (JPG/PNG/WebP).');
+
+      try {
+        const loadedPhotos = await Promise.all(validFiles.map(readFileAsImage));
+        const hasOnlyDemo = state.photos.length > 0 && state.photos.every(p => p.isDemo);
+        if (hasOnlyDemo || loadedPhotos.length > 1) {
+          state.photos = loadedPhotos;
+          state.selectedPhotoIdx = 0;
+        } else {
+          if (state.photos.length < 4) {
+            state.photos.push(loadedPhotos[0]);
+            state.selectedPhotoIdx = state.photos.length - 1;
+          } else {
+            state.photos[state.selectedPhotoIdx] = loadedPhotos[0];
+          }
+        }
+        renderPhotoList();
+        syncZoomUI();
+        syncFilterUI();
+        renderCanvas(true);
+      } catch (err) {
+        showUploadMsg('Sebagian foto gagal dimuat. Coba pilih ulang.');
+      }
+    }
+
+    async function pasteFromClipboard() {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.read) {
+          return showUploadMsg('Browser tidak mendukung paste langsung. Pakai tombol + Pilih Foto.');
+        }
+        const items = await navigator.clipboard.read();
+        const pastedFiles = [];
+        for (const item of items) {
+          const imgType = item.types.find(t => t.startsWith('image/'));
+          if (imgType) {
+            const blob = await item.getType(imgType);
+            pastedFiles.push(new File([blob], 'pasted.png', { type: imgType }));
+          }
+        }
+        if (!pastedFiles.length) return showUploadMsg('Tidak ada gambar di clipboard.');
+        await handleMultiFiles({ target: { files: pastedFiles, value: '' } });
+      } catch (err) {
+        showUploadMsg('Izin clipboard ditolak. Gunakan tombol + Pilih Foto.');
+      }
+    }
+
+    function createDemoPhotos() {
+      const demos = [
+        { bg: '#dfd3c3', garment: '#243b55', label: 'Foto Utama (1)' },
+        { bg: '#d4c4b0', garment: '#2f4b6e', label: 'Detail Lengan (2)' },
+        { bg: '#cbb8a1', garment: '#1d3147', label: 'Detail Bawah (3)' }
+      ];
+      let loaded = 0;
+      demos.forEach((d, idx) => {
+        const off = document.createElement('canvas');
+        off.width = 900; off.height = 1200;
+        const octx = off.getContext('2d');
+        octx.fillStyle = d.bg; octx.fillRect(0, 0, 900, 1200);
+        octx.fillStyle = d.garment;
+        octx.beginPath(); octx.roundRect(210, 210, 480, 760, 44); octx.fill();
+        octx.fillStyle = 'rgba(255,255,255,0.75)';
+        octx.font = '600 30px sans-serif'; octx.textAlign = 'center';
+        octx.fillText(d.label, 450, 560);
+        octx.font = '400 22px sans-serif';
+        octx.fillText('Tap "+ Pilih Foto" (bisa 1–4 foto)', 450, 605);
+        const img = new Image();
+        img.onload = () => {
+          state.photos[idx] = { img, zoom: 1.0, panX: 0, panY: 0, isDemo: true, filter: defaultFilter() };
+          loaded++;
+          if (loaded === demos.length) {
+            state.selectedPhotoIdx = 0;
+            renderPhotoList(); syncZoomUI(); syncFilterUI(); renderCalloutsEditor(); renderCanvas(true);
+          }
+        };
+        img.src = off.toDataURL('image/png');
+      });
+    }
+
+    function selectPhotoSlot(idx) {
+      if (idx >= 0 && idx < state.photos.length) {
+        state.selectedPhotoIdx = idx;
+        renderPhotoList(); syncZoomUI(); syncFilterUI();
+      }
+    }
+
+    function syncZoomUI() {
+      const p = state.photos[state.selectedPhotoIdx];
+      if (!p) return;
+      document.getElementById('activePhotoLabel').textContent = state.selectedPhotoIdx === 0 ? '#1 ★ Utama' : `#${state.selectedPhotoIdx + 1}`;
+      const z = p.zoom || 1.0;
+      document.getElementById('zoomRange').value = z;
+      document.getElementById('zoomValText').textContent = Math.round(z * 100) + '%';
+    }
+
+    function syncFilterUI() {
+      const p = state.photos[state.selectedPhotoIdx];
+      const f = (p && p.filter) ? p.filter : defaultFilter();
+      document.getElementById('fltBright').value = f.brightness;
+      document.getElementById('fltContrast').value = f.contrast;
+      document.getElementById('fltSat').value = f.saturation;
+      document.getElementById('fltWhiten').value = f.whiten;
+      document.getElementById('fltBrightVal').textContent = f.brightness + '%';
+      document.getElementById('fltContrastVal').textContent = f.contrast + '%';
+      document.getElementById('fltSatVal').textContent = f.saturation + '%';
+      document.getElementById('fltWhitenVal').textContent = f.whiten + '%';
+    }
+
+    function updateActiveFilter() {
+      const p = state.photos[state.selectedPhotoIdx];
+      if (!p) return;
+      p.filter = {
+        brightness: parseInt(document.getElementById('fltBright').value, 10),
+        contrast: parseInt(document.getElementById('fltContrast').value, 10),
+        saturation: parseInt(document.getElementById('fltSat').value, 10),
+        whiten: parseInt(document.getElementById('fltWhiten').value, 10)
+      };
+      syncFilterUI();
+      renderCanvas(true);
+    }
+
+    function applyFilterPreset(presetKey) {
+      const preset = FILTER_PRESETS[presetKey];
+      const p = state.photos[state.selectedPhotoIdx];
+      if (!preset || !p) return;
+      p.filter = { ...preset };
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.className = btn.dataset.preset === presetKey
+          ? 'preset-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-900 text-white'
+          : 'preset-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 text-slate-700';
+      });
+      syncFilterUI();
+      renderCanvas(true);
+    }
+
+    function applyFilterToAll() {
+      const p = state.photos[state.selectedPhotoIdx];
+      if (!p || !p.filter) return;
+      state.photos.forEach(item => { item.filter = { ...p.filter }; });
+      renderCanvas(true);
+    }
+
+    function setActiveZoom(val) {
+      const p = state.photos[state.selectedPhotoIdx];
+      if (!p) return;
+      p.zoom = Math.max(0.6, Math.min(3.0, parseFloat(val)));
+      document.getElementById('zoomValText').textContent = Math.round(p.zoom * 100) + '%';
+      renderCanvas(true);
+    }
+    function stepZoom(delta) {
+      const p = state.photos[state.selectedPhotoIdx];
+      if (!p) return;
+      setActiveZoom((p.zoom || 1.0) + delta);
+      syncZoomUI();
+    }
+    function resetActivePhotoTransform() {
+      const p = state.photos[state.selectedPhotoIdx];
+      if (!p) return;
+      p.zoom = 1.0; p.panX = 0; p.panY = 0;
+      syncZoomUI(); renderCanvas(true);
+    }
+
+    function renderPhotoList() {
+      const container = document.getElementById('photoList');
+      container.innerHTML = '';
+      for (let i = 0; i < 4; i++) {
+        const item = state.photos[i];
+        const isSelected = i === state.selectedPhotoIdx && item;
+        const card = document.createElement('div');
+        card.className = 'relative rounded-xl border ' +
+          (isSelected ? 'border-indigo-600 ring-2 ring-indigo-500/40' : (i === 0 ? 'border-slate-900' : 'border-slate-200')) +
+          ' bg-slate-50 overflow-hidden aspect-[3/4] cursor-pointer';
+        if (item) {
+          card.onclick = () => selectPhotoSlot(i);
+          card.innerHTML = `
+            <img src="${item.img.src}" class="w-full h-full object-cover">
+            <div class="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-bold ${i === 0 ? 'bg-slate-900 text-white' : 'bg-white/90 text-slate-700'} shadow-sm">${i === 0 ? '★ Utama' : '#' + (i + 1)}</div>
+            <button onclick="event.stopPropagation(); removePhoto(${i})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/65 text-white text-[10px] flex items-center justify-center">✕</button>
+            <div class="absolute bottom-1 inset-x-1 flex justify-between gap-1">
+              ${i > 0 ? `<button onclick="event.stopPropagation(); makeHero(${i})" class="flex-1 py-0.5 rounded bg-white/90 text-[9px] font-bold text-slate-800 shadow">★ Utama</button>` : '<span></span>'}
+              ${i < state.photos.length - 1 ? `<button onclick="event.stopPropagation(); swapPhoto(${i}, ${i+1})" class="px-1.5 py-0.5 rounded bg-white/90 text-[9px] font-bold text-slate-800 shadow">⇄</button>` : ''}
+            </div>`;
+        } else {
+          card.innerHTML = `
+            <label class="w-full h-full flex flex-col items-center justify-center cursor-pointer text-slate-400 hover:text-slate-600 p-1 text-center">
+              <span class="text-lg leading-none">+</span>
+              <span class="text-[9px] font-medium mt-1">Foto ${i + 1}</span>
+              <input type="file" accept="image/*" multiple class="hidden" onchange="handleMultiFiles(event)">
+            </label>`;
+        }
+        container.appendChild(card);
+      }
+    }
+
+    function removePhoto(idx) {
+      state.photos.splice(idx, 1);
+      if (state.photos.length === 0) createDemoPhotos();
+      else {
+        state.selectedPhotoIdx = Math.min(state.selectedPhotoIdx, state.photos.length - 1);
+        renderPhotoList(); syncZoomUI(); syncFilterUI(); renderCanvas(true);
+      }
+    }
+    function makeHero(idx) {
+      const [picked] = state.photos.splice(idx, 1);
+      state.photos.unshift(picked);
+      state.selectedPhotoIdx = 0;
+      renderPhotoList(); syncZoomUI(); syncFilterUI(); renderCanvas(true);
+    }
+    function swapPhoto(a, b) {
+      const temp = state.photos[a]; state.photos[a] = state.photos[b]; state.photos[b] = temp;
+      renderPhotoList(); syncZoomUI(); syncFilterUI(); renderCanvas(true);
+    }
+
+    function renderCalloutsEditor() {
+      const wrap = document.getElementById('calloutsEditor');
+      wrap.innerHTML = '';
+      state.callouts.forEach((c, idx) => {
+        const row = document.createElement('div');
+        row.className = 'p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2';
+        row.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center">${idx + 1}</span>
+              <span class="text-[11px] font-bold text-slate-700">${c.label}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="flex items-center gap-1 text-[11px] font-medium text-slate-600 cursor-pointer">
+                <input type="checkbox" ${c.showArrow ? 'checked' : ''} onchange="toggleCalloutArrow(${idx}, this.checked)" class="accent-slate-900 rounded"> Panah
+              </label>
+              <button onclick="removeCalloutItem(${idx})" class="text-[11px] text-slate-400 hover:text-rose-600 font-bold px-1">✕</button>
+            </div>
+          </div>
+          <textarea rows="2" oninput="updateCalloutText(${idx}, this.value)" placeholder="Tulis keterangan singkat..." class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-900 resize-none">${c.text}</textarea>`;
+        wrap.appendChild(row);
+      });
+      document.getElementById('addCalloutBtn').style.display = state.callouts.length >= 6 ? 'none' : 'inline-block';
+    }
+
+    function updateCalloutText(idx, val) { state.callouts[idx].text = val; renderCanvas(true); }
+    function toggleCalloutArrow(idx, checked) { state.callouts[idx].showArrow = checked; renderCanvas(true); }
+    function addCalloutItem() {
+      if (state.callouts.length >= 6) return;
+      state.callouts.push({ id: Date.now(), label: 'Catatan #' + (state.callouts.length + 1), text: 'detail bahan halus ✨', showArrow: true, tx: 0.50, ty: 0.45, px: 0.62, py: 0.35, isTitle: false, hitBox: null });
+      renderCalloutsEditor(); renderCanvas(true);
+    }
+    function removeCalloutItem(idx) { state.callouts.splice(idx, 1); renderCalloutsEditor(); renderCanvas(true); }
+    function clearCalloutTexts() { state.callouts.forEach(c => c.text = ''); renderCalloutsEditor(); renderCanvas(true); }
+    function resetCalloutPositions() {
+      const presets = [{ tx: 0.30, ty: 0.08, px: 0.30, py: 0.22 }, { tx: 0.25, ty: 0.56, px: 0.42, py: 0.44 }, { tx: 0.29, ty: 0.88, px: 0.33, py: 0.76 }, { tx: 0.78, ty: 0.62, px: 0.72, py: 0.80 }];
+      state.callouts.forEach((c, i) => { const p = presets[i % presets.length]; c.tx = p.tx; c.ty = p.ty; c.px = p.px; c.py = p.py; });
+      renderCanvas(true);
+    }
+
+    function setAspect(ratio) {
+      state.aspect = ratio;
+      document.querySelectorAll('.ratio-btn').forEach(btn => {
+        btn.className = btn.dataset.ratio === ratio ? 'ratio-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm' : 'ratio-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600';
+      });
+      renderCanvas(true);
+    }
+    function toggleFitMode() {
+      state.fitMode = state.fitMode === 'cover' ? 'contain' : 'cover';
+      document.getElementById('fitModeBtn').textContent = state.fitMode === 'cover' ? 'Cover' : 'Fit Utuh';
+      renderCanvas(true);
+    }
+    function togglePinGuides() {
+      state.showPinGuides = !state.showPinGuides;
+      const btn = document.getElementById('pinGuideBtn');
+      btn.textContent = state.showPinGuides ? 'Titik Tarik: ON' : 'Titik Tarik: OFF';
+      btn.className = state.showPinGuides ? 'px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold transition' : 'px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold transition';
+      renderCanvas(true);
+    }
+    function setLayoutVariant(v) {
+      state.layoutVariant = v;
+      document.getElementById('varBtn0').className = v === 0 ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white' : 'px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600';
+      document.getElementById('varBtn1').className = v === 1 ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white' : 'px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600';
+      renderCanvas(true);
+    }
+    function updateSettings() {
+      state.fontFamily = document.getElementById('fontSelect').value;
+      state.pointerStyle = document.getElementById('pointerStyleSelect').value;
+      state.inkStyle = document.getElementById('inkStyleSelect').value;
+      state.fontSize = parseInt(document.getElementById('fontSizeRange').value, 10);
+      state.gap = parseInt(document.getElementById('gapRange').value, 10);
+      state.radius = parseInt(document.getElementById('radiusRange').value, 10);
+      document.getElementById('fontSizeVal').textContent = state.fontSize;
+      renderCanvas(true);
+    }
+
+    function getCanvasDimensions() {
+      switch (state.aspect) {
+        case '4:5': return { W: 1080, H: 1350 };
+        case '1:1': return { W: 1080, H: 1080 };
+        case '9:16': return { W: 1080, H: 1920 };
+        default: return { W: 1080, H: 1440 };
+      }
+    }
+
+    function computeLayout(W, H, count, gap, variant) {
+      const pad = gap, innerW = W - pad * 2, innerH = H - pad * 2, slots = [];
+      if (count === 1) slots.push({ x: pad, y: pad, w: innerW, h: innerH, photoIdx: 0 });
+      else if (count === 2) {
+        if (variant === 0) {
+          const leftW = Math.round(innerW * 0.62);
+          slots.push({ x: pad, y: pad, w: leftW, h: innerH, photoIdx: 0 });
+          slots.push({ x: pad + leftW + gap, y: pad, w: innerW - leftW - gap, h: innerH, photoIdx: 1 });
+        } else {
+          const topH = Math.round(innerH * 0.62);
+          slots.push({ x: pad, y: pad, w: innerW, h: topH, photoIdx: 0 });
+          slots.push({ x: pad, y: pad + topH + gap, w: innerW, h: innerH - topH - gap, photoIdx: 1 });
+        }
+      } else if (count === 3) {
+        if (variant === 0) {
+          const leftW = Math.round(innerW * 0.58), rightW = innerW - leftW - gap, halfH = Math.round((innerH - gap) / 2);
+          slots.push({ x: pad, y: pad, w: leftW, h: innerH, photoIdx: 0 });
+          slots.push({ x: pad + leftW + gap, y: pad, w: rightW, h: halfH, photoIdx: 1 });
+          slots.push({ x: pad + leftW + gap, y: pad + halfH + gap, w: rightW, h: innerH - halfH - gap, photoIdx: 2 });
+        } else {
+          const topH = Math.round(innerH * 0.62), botH = innerH - topH - gap, halfW = Math.round((innerW - gap) / 2);
+          slots.push({ x: pad, y: pad, w: innerW, h: topH, photoIdx: 0 });
+          slots.push({ x: pad, y: pad + topH + gap, w: halfW, h: botH, photoIdx: 1 });
+          slots.push({ x: pad + halfW + gap, y: pad + topH + gap, w: innerW - halfW - gap, h: botH, photoIdx: 2 });
+        }
+      } else {
+        if (variant === 0) {
+          const leftW = Math.round(innerW * 0.57), rightW = innerW - leftW - gap, thirdH = Math.round((innerH - gap * 2) / 3);
+          slots.push({ x: pad, y: pad, w: leftW, h: innerH, photoIdx: 0 });
+          slots.push({ x: pad + leftW + gap, y: pad, w: rightW, h: thirdH, photoIdx: 1 });
+          slots.push({ x: pad + leftW + gap, y: pad + thirdH + gap, w: rightW, h: thirdH, photoIdx: 2 });
+          slots.push({ x: pad + leftW + gap, y: pad + (thirdH + gap) * 2, w: rightW, h: innerH - (thirdH + gap) * 2, photoIdx: 3 });
+        } else {
+          const topH = Math.round(innerH * 0.62), botH = innerH - topH - gap, colW = Math.round((innerW - gap * 2) / 3);
+          slots.push({ x: pad, y: pad, w: innerW, h: topH, photoIdx: 0 });
+          slots.push({ x: pad, y: pad + topH + gap, w: colW, h: botH, photoIdx: 1 });
+          slots.push({ x: pad + colW + gap, y: pad + topH + gap, w: colW, h: botH, photoIdx: 2 });
+          slots.push({ x: pad + (colW + gap) * 2, y: pad + topH + gap, w: innerW - (colW + gap) * 2, h: botH, photoIdx: 3 });
+        }
+      }
+      return slots;
+    }
+
+    function applyWhiteWallBoost(targetCtx, x, y, w, h, whitenStrength) {
+      if (!whitenStrength || whitenStrength <= 0) return;
+      const imgData = targetCtx.getImageData(Math.max(0, Math.floor(x)), Math.max(0, Math.floor(y)), Math.max(1, Math.floor(w)), Math.max(1, Math.floor(h)));
+      const d = imgData.data;
+      const strength = whitenStrength / 100;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        const sat = max === 0 ? 0 : (max - min) / max;
+        const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+        // Boost low-saturation bright-to-mid pixels (greyish/yellowish walls) toward clean white
+        if (sat < 0.22 && luma > 135) {
+          const t = Math.min(1, ((luma - 135) / 90) * (1 - sat / 0.22) * strength);
+          d[i] = Math.round(r + (255 - r) * t);
+          d[i + 1] = Math.round(g + (255 - g) * t);
+          d[i + 2] = Math.round(b + (255 - b) * t);
+        }
+      }
+      targetCtx.putImageData(imgData, Math.max(0, Math.floor(x)), Math.max(0, Math.floor(y)));
+    }
+
+    function drawRoundedImage(ctx, photoObj, slot, radius, fitMode) {
+      const { x, y, w, h } = slot;
+      const img = photoObj.img;
+      const zoom = photoObj.zoom || 1.0;
+      const f = photoObj.filter || defaultFilter();
+
+      // Render photo onto offscreen canvas for clean clipping + white-wall boost
+      const off = document.createElement('canvas');
+      off.width = Math.max(1, Math.round(w));
+      off.height = Math.max(1, Math.round(h));
+      const octx = off.getContext('2d');
+      octx.fillStyle = '#f8fafc';
+      octx.fillRect(0, 0, off.width, off.height);
+      octx.filter = `brightness(${f.brightness}%) contrast(${f.contrast}%) saturate(${f.saturation}%)`;
+
+      const imgRatio = img.width / img.height, slotRatio = w / h;
+      let baseW, baseH;
+      if (fitMode === 'cover') {
+        if (imgRatio > slotRatio) { baseH = h; baseW = h * imgRatio; } else { baseW = w; baseH = w / imgRatio; }
+      } else {
+        if (imgRatio > slotRatio) { baseW = w; baseH = w / imgRatio; } else { baseH = h; baseW = h * imgRatio; }
+      }
+      const drawW = baseW * zoom, drawH = baseH * zoom;
+      const drawX = (w - drawW) / 2 + (photoObj.panX || 0);
+      const drawY = (h - drawH) / 2 + (photoObj.panY || 0);
+      octx.drawImage(img, drawX, drawY, drawW, drawH);
+      octx.filter = 'none';
+
+      if (f.whiten > 0) {
+        applyWhiteWallBoost(octx, 0, 0, off.width, off.height, f.whiten);
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius);
+      ctx.clip();
+      ctx.drawImage(off, x, y, w, h);
+      ctx.restore();
+    }
+
+    function getInkConfig() {
+      switch (state.inkStyle) {
+        case 'white-outline': return { fill: '#ffffff', stroke: 'rgba(15, 23, 42, 0.85)', shadow: 'rgba(0,0,0,0.35)', useOutline: true };
+        case 'cream-glow': return { fill: '#fef9c3', stroke: 'rgba(28, 25, 23, 0.65)', shadow: 'rgba(0,0,0,0.65)', useOutline: false };
+        case 'dark-ink': return { fill: '#18181b', stroke: 'rgba(255,255,255,0.85)', shadow: 'rgba(255,255,255,0.75)', useOutline: true };
+        default: return { fill: '#ffffff', stroke: 'rgba(15, 23, 42, 0.45)', shadow: 'rgba(0, 0, 0, 0.72)', useOutline: false };
+      }
+    }
+
+    function drawHandDrawnPointer(ctx, startX, startY, endX, endY, style, ink) {
+      if (style === 'text-only') return;
+      ctx.save();
+      ctx.strokeStyle = ink.fill; ctx.fillStyle = ink.fill;
+      ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.shadowColor = ink.shadow; ctx.shadowBlur = 10; ctx.shadowOffsetY = 2;
+      const dx = endX - startX, dy = endY - startY;
+      if (Math.hypot(dx, dy) < 18) { ctx.restore(); return; }
+      let angleAtEnd = Math.atan2(dy, dx);
+      ctx.beginPath();
+      if (style === 'curved-arrow') {
+        const midX = (startX + endX) / 2 - dy * 0.22, midY = (startY + endY) / 2 + dx * 0.22;
+        ctx.moveTo(startX, startY); ctx.quadraticCurveTo(midX, midY, endX, endY); ctx.stroke();
+        angleAtEnd = Math.atan2(endY - midY, endX - midX);
+      } else if (style === 'elbow-line') {
+        const elbowX = startX + dx * 0.55, elbowY = startY;
+        ctx.moveTo(startX, startY); ctx.lineTo(elbowX, elbowY); ctx.lineTo(endX, endY); ctx.stroke();
+        angleAtEnd = Math.atan2(endY - elbowY, endX - elbowX);
+      } else {
+        ctx.moveTo(startX, startY); ctx.lineTo(endX, endY); ctx.stroke();
+      }
+      if (style === 'straight-dot') {
+        ctx.beginPath(); ctx.arc(endX, endY, 6, 0, Math.PI * 2); ctx.fill();
+      } else {
+        const headLen = 16;
+        ctx.beginPath();
+        ctx.moveTo(endX, endY);
+        ctx.lineTo(endX - headLen * Math.cos(angleAtEnd - Math.PI / 6), endY - headLen * Math.sin(angleAtEnd - Math.PI / 6));
+        ctx.moveTo(endX, endY);
+        ctx.lineTo(endX - headLen * Math.cos(angleAtEnd + Math.PI / 6), endY - headLen * Math.sin(angleAtEnd + Math.PI / 6));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function renderCanvas(includeGuides = true) {
+      const { W, H } = getCanvasDimensions();
+      canvas.width = W; canvas.height = H;
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+      const count = Math.max(1, Math.min(4, state.photos.length));
+      const slots = computeLayout(W, H, count, state.gap, state.layoutVariant);
+      state.slotRects = slots;
+      slots.forEach(slot => { const p = state.photos[slot.photoIdx]; if (p) drawRoundedImage(ctx, p, slot, state.radius, state.fitMode); });
+
+      const ink = getInkConfig();
+      state.callouts.forEach(c => {
+        const raw = (c.text || '').trim();
+        if (!raw) { c.hitBox = null; return; }
+        const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+        const fontSize = c.isTitle ? Math.round(state.fontSize * 1.24) : state.fontSize;
+        const lineHeight = Math.round(fontSize * 1.15);
+        ctx.save();
+        ctx.font = `${c.isTitle ? '700' : '600'} ${fontSize}px ${state.fontFamily}`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        let maxW = 0; lines.forEach(l => { const w = ctx.measureText(l).width; if (w > maxW) maxW = w; });
+        const totalH = lines.length * lineHeight, cx = c.tx * W, cy = c.ty * H;
+        c.hitBox = { x: cx - maxW / 2 - 18, y: cy - totalH / 2 - 14, w: maxW + 36, h: totalH + 28, cx, cy };
+
+        if (c.showArrow && state.pointerStyle !== 'text-only') {
+          const targetX = c.px * W, targetY = c.py * H, angleToTarget = Math.atan2(targetY - cy, targetX - cx);
+          drawHandDrawnPointer(ctx, cx + Math.cos(angleToTarget) * Math.min(maxW / 2 + 12, 85), cy + Math.sin(angleToTarget) * Math.min(totalH / 2 + 10, 48), targetX, targetY, state.pointerStyle, ink);
+        }
+        if (c.isTitle) {
+          ctx.save(); ctx.strokeStyle = ink.fill; ctx.lineWidth = 3; ctx.lineCap = 'round';
+          ctx.shadowColor = ink.shadow; ctx.shadowBlur = 10;
+          const uy = cy + totalH / 2 + 6;
+          ctx.beginPath(); ctx.moveTo(cx - maxW * 0.42, uy); ctx.quadraticCurveTo(cx, uy + 6, cx + maxW * 0.42, uy - 2); ctx.stroke(); ctx.restore();
+        }
+        ctx.shadowColor = ink.shadow; ctx.shadowBlur = 14; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 3;
+        lines.forEach((line, idx) => {
+          const ly = cy - ((lines.length - 1) * lineHeight) / 2 + idx * lineHeight;
+          if (ink.useOutline) { ctx.lineWidth = 5; ctx.strokeStyle = ink.stroke; ctx.strokeText(line, cx, ly); }
+          ctx.fillStyle = ink.fill; ctx.fillText(line, cx, ly);
+        });
+        if (includeGuides && state.showPinGuides) {
+          ctx.shadowColor = 'transparent'; ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+          ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.strokeRect(c.hitBox.x, c.hitBox.y, c.hitBox.w, c.hitBox.h); ctx.setLineDash([]);
+          if (c.showArrow && state.pointerStyle !== 'text-only') {
+            ctx.fillStyle = '#4f46e5'; ctx.beginPath(); ctx.arc(c.px * W, c.py * H, 13, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+          }
+        }
+        ctx.restore();
+      });
+    }
+
+    let dragState = null, pinchState = null, lastPtr = { x: 0, y: 0 };
+    function getCanvasCoords(e, touchIndex = 0) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[touchIndex].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[touchIndex].clientY : e.clientY;
+      return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height) };
+    }
+    function onPointerDown(e) {
+      if (e.touches && e.touches.length === 2) {
+        const p1 = getCanvasCoords(e, 0), p2 = getCanvasCoords(e, 1);
+        const midX = (p1.x + p2.x) / 2, midY = (p1.y + p2.y) / 2, dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        for (const slot of state.slotRects) {
+          if (midX >= slot.x && midX <= slot.x + slot.w && midY >= slot.y && midY <= slot.y + slot.h) {
+            selectPhotoSlot(slot.photoIdx);
+            const p = state.photos[slot.photoIdx];
+            pinchState = { photoIdx: slot.photoIdx, startDist: Math.max(10, dist), startZoom: p ? (p.zoom || 1.0) : 1.0 };
+            dragState = null; return;
+          }
+        }
+        return;
+      }
+      const pt = getCanvasCoords(e, 0); lastPtr = pt;
+      if (state.showPinGuides && state.pointerStyle !== 'text-only') {
+        for (let i = state.callouts.length - 1; i >= 0; i--) {
+          const c = state.callouts[i];
+          if (!c.text.trim() || !c.showArrow) continue;
+          if (Math.hypot(pt.x - c.px * canvas.width, pt.y - c.py * canvas.height) <= 34) { dragState = { mode: 'pin', calloutIdx: i }; return; }
+        }
+      }
+      for (let i = state.callouts.length - 1; i >= 0; i--) {
+        const hb = state.callouts[i].hitBox;
+        if (hb && pt.x >= hb.x && pt.x <= hb.x + hb.w && pt.y >= hb.y && pt.y <= hb.y + hb.h) { dragState = { mode: 'text', calloutIdx: i }; return; }
+      }
+      for (const slot of state.slotRects) {
+        if (pt.x >= slot.x && pt.x <= slot.x + slot.w && pt.y >= slot.y && pt.y <= slot.y + slot.h) {
+          selectPhotoSlot(slot.photoIdx); dragState = { mode: 'photo', photoIdx: slot.photoIdx }; return;
+        }
+      }
+    }
+    function onPointerMove(e) {
+      if (pinchState && e.touches && e.touches.length === 2) {
+        e.preventDefault();
+        const dist = Math.hypot(getCanvasCoords(e, 1).x - getCanvasCoords(e, 0).x, getCanvasCoords(e, 1).y - getCanvasCoords(e, 0).y);
+        const p = state.photos[pinchState.photoIdx];
+        if (p) { p.zoom = Math.max(0.6, Math.min(3.0, pinchState.startZoom * (dist / pinchState.startDist))); syncZoomUI(); renderCanvas(true); }
+        return;
+      }
+      if (!dragState) return;
+      e.preventDefault();
+      const pt = getCanvasCoords(e, 0), dx = pt.x - lastPtr.x, dy = pt.y - lastPtr.y; lastPtr = pt;
+      if (dragState.mode === 'text') {
+        const c = state.callouts[dragState.calloutIdx];
+        c.tx = Math.max(0.06, Math.min(0.94, c.tx + dx / canvas.width)); c.ty = Math.max(0.05, Math.min(0.95, c.ty + dy / canvas.height));
+      } else if (dragState.mode === 'pin') {
+        const c = state.callouts[dragState.calloutIdx];
+        c.px = Math.max(0.03, Math.min(0.97, c.px + dx / canvas.width)); c.py = Math.max(0.03, Math.min(0.97, c.py + dy / canvas.height));
+      } else if (dragState.mode === 'photo') {
+        const p = state.photos[dragState.photoIdx];
+        if (p) { p.panX = (p.panX || 0) + dx; p.panY = (p.panY || 0) + dy; }
+      }
+      renderCanvas(true);
+    }
+    function onPointerUp() { dragState = null; pinchState = null; }
+
+    canvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+    window.addEventListener('touchmove', onPointerMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const pt = getCanvasCoords(e, 0);
+      for (const slot of state.slotRects) {
+        if (pt.x >= slot.x && pt.x <= slot.x + slot.w && pt.y >= slot.y && pt.y <= slot.y + slot.h) {
+          selectPhotoSlot(slot.photoIdx); stepZoom(e.deltaY < 0 ? 0.1 : -0.1); break;
+        }
+      }
+    }, { passive: false });
+
+    function getCleanDataUrl() { renderCanvas(false); const url = canvas.toDataURL('image/jpeg', 0.95); renderCanvas(true); return url; }
+    function downloadCollage() {
+      const link = document.createElement('a');
+      link.download = `katalog-aesthetic-${Date.now()}.jpg`;
+      link.href = getCleanDataUrl();
+      document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    }
+    function openPreviewModal() { document.getElementById('previewImageEl').src = getCleanDataUrl(); document.getElementById('previewModal').classList.remove('hidden'); }
+    function closePreviewModal() { document.getElementById('previewModal').classList.add('hidden'); }
+    async function shareCollage() {
+      try {
+        renderCanvas(false);
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.95));
+        renderCanvas(true);
+        const file = new File([blob], 'katalog-aesthetic.jpg', { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Katalog Produk' }); return; }
+      } catch (err) {}
+      openPreviewModal();
+    }
+
+    async function generateWithGemini() {
+      const apiKey = (localStorage.getItem(STORAGE_KEY) || '').trim();
+      const statusEl = document.getElementById('aiStatusMsg');
+      const aiBtn = document.getElementById('aiBtn');
+      if (!apiKey) return openApiModal();
+      if (!state.photos.length || state.photos[0].isDemo) {
+        statusEl.textContent = 'Upload minimal 1 foto produk asli dulu ya sebelum pakai Auto-Isi AI.';
+        statusEl.classList.remove('hidden'); return;
+      }
+      aiBtn.disabled = true; aiBtn.innerHTML = '<span>⏳ Menganalisis...</span>';
+      statusEl.textContent = 'AI sedang mengamati bahan, warna, & detail foto...'; statusEl.classList.remove('hidden');
+
+      try {
+        const imageParts = state.photos.slice(0, 4).map(p => {
+          const tmp = document.createElement('canvas');
+          const scale = Math.min(1, 768 / Math.max(p.img.width, p.img.height));
+          tmp.width = Math.round(p.img.width * scale); tmp.height = Math.round(p.img.height * scale);
+          tmp.getContext('2d').drawImage(p.img, 0, 0, tmp.width, tmp.height);
+          return { inlineData: { mimeType: 'image/jpeg', data: tmp.toDataURL('image/jpeg', 0.8).split(',')[1] } };
+        });
+
+        const prompt = `Analisis foto produk fashion/preloved ini dan buat 4 teks singkat bergaya katalog Gen Z estetik (bahasa Indonesia santai & rapi, TANPA HARGA).`;
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, ...imageParts] }],
+            generationConfig: {
+              temperature: 0.4,
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  title: { type: 'STRING' },
+                  material: { type: 'STRING' },
+                  size: { type: 'STRING' },
+                  detail: { type: 'STRING' }
+                },
+                required: ['title', 'material', 'size', 'detail']
+              }
+            }
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error?.message || 'Gagal memanggil Gemini API');
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const parsed = JSON.parse(rawText.replace(/```json|```/gi, '').trim());
+        if (state.callouts[0]) state.callouts[0].text = parsed.title || parsed.judul || '';
+        if (state.callouts[1]) state.callouts[1].text = parsed.material || parsed.bahan || '';
+        if (state.callouts[2]) state.callouts[2].text = parsed.size || parsed.ukuran || 'LD __ cm • P __ cm';
+        if (state.callouts[3]) state.callouts[3].text = parsed.detail || parsed.kondisi || '';
+        renderCalloutsEditor(); renderCanvas(true);
+        statusEl.textContent = '✓ Selesai! Tinggal lengkapi angka LD/P & geser posisi panah sesuai foto.';
+      } catch (err) {
+        statusEl.textContent = 'Gagal: ' + err.message;
+      } finally {
+        aiBtn.disabled = false; aiBtn.innerHTML = '<span>✨ Auto-Isi AI</span>';
+      }
+    }
+
+    updateApiStatusUI();
+    document.fonts.ready.then(() => { createDemoPhotos(); });
+  </script>
+</body>
+</html>
